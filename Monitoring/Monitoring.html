@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 Project Monitoring Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f7fa; padding: 20px; font-size: 13px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center; }
+        .header h1 { font-size: 24px; margin-bottom: 8px; }
+        .header p { opacity: 0.9; font-size: 13px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .card { background: white; border-radius: 8px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .card h3 { font-size: 14px; margin-bottom: 12px; color: #2d3748; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+        .metric { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f7fafc; }
+        .metric:last-child { border-bottom: none; }
+        .metric-label { color: #718096; font-size: 12px; }
+        .metric-value { font-weight: 600; font-size: 14px; }
+        .status-good { color: #48bb78; }
+        .status-warning { color: #ed8936; }
+        .status-critical { color: #f56565; }
+        .status-neutral { color: #4299e1; }
+        .progress-bar { background: #e2e8f0; height: 20px; border-radius: 10px; overflow: hidden; position: relative; margin: 5px 0; }
+        .progress-fill { background: linear-gradient(90deg, #48bb78, #38a169); height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: 600; transition: width 0.3s; }
+        .progress-fill.warning { background: linear-gradient(90deg, #ed8936, #dd6b20); }
+        .progress-fill.low { background: linear-gradient(90deg, #f56565, #e53e3e); }
+
+        .phase-row { display: grid; grid-template-columns: 150px 1fr 80px 100px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #f7fafc; }
+        .phase-row:last-child { border-bottom: none; }
+        .phase-name { font-weight: 600; font-size: 12px; }
+
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .badge-done { background: #c6f6d5; color: #22543d; }
+        .badge-progress { background: #feebc8; color: #7c2d12; }
+        .badge-todo { background: #e2e8f0; color: #2d3748; }
+
+        .task-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .task-card { background: #f7fafc; padding: 10px; border-radius: 6px; border-right: 4px solid; }
+        .task-card.done { border-color: #48bb78; }
+        .task-card.progress { border-color: #ed8936; }
+        .task-card.todo { border-color: #cbd5e0; }
+        .task-title { font-weight: 600; font-size: 12px; margin-bottom: 5px; }
+        .task-meta { font-size: 11px; color: #718096; }
+
+        .chart-container { height: 200px; display: flex; align-items: center; justify-content: center; }
+        .pie-chart { display: flex; align-items: center; gap: 20px; }
+        .pie-visual { width: 120px; height: 120px; border-radius: 50%; background: conic-gradient(#48bb78 0% 0%, #ed8936 0% 0%, #cbd5e0 0% 100%); position: relative; }
+        .pie-visual::before { content: ''; position: absolute; width: 70px; height: 70px; background: white; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .pie-legend { display: flex; flex-direction: column; gap: 8px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+        .legend-color { width: 16px; height: 16px; border-radius: 3px; }
+
+        .timeline { position: relative; padding: 10px 0; }
+        .timeline-item { display: flex; gap: 12px; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #f7fafc; }
+        .timeline-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .timeline-date { font-size: 11px; color: #718096; min-width: 80px; }
+        .timeline-content { flex: 1; }
+        .timeline-title { font-weight: 600; font-size: 12px; margin-bottom: 3px; }
+        .timeline-desc { font-size: 11px; color: #718096; }
+
+        .emoji { font-style: normal; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 8px; text-align: right; font-size: 12px; }
+        th { background: #f7fafc; color: #4a5568; font-weight: 600; }
+        tr { border-bottom: 1px solid #f7fafc; }
+        .full-width { grid-column: 1 / -1; }
+
+        .error-box {
+            background: #fff5f5;
+            color: #742a2a;
+            border: 1px solid #fed7d7;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .error-box strong { display: block; margin-bottom: 6px; }
+        .small-note { font-size: 11px; color: rgba(255,255,255,0.9); opacity: 0.9; margin-top: 6px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <div id="errorBox" class="error-box">
+            <strong>خطا در بارگذاری داده‌ها</strong>
+            <div id="errorMessage"></div>
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+            <h1>📊 داشبورد مانیتورینگ پروژه</h1>
+            <p id="headerLine">
+                آخرین بروزرسانی: <span id="headerLastUpdate">--</span> - ساعت <span id="headerLastTime">--</span> |
+                وضعیت کلی: <span class="emoji" id="headerEmoji">--</span> <span id="headerOverallStatus">--</span>
+            </p>
+            <div class="small-note" id="dataSourceNote"></div>
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="grid">
+            <div class="card">
+                <h3>📈 پیشرفت کلی پروژه</h3>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="overallProgressFill" style="width: 0%">0%</div>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">تخمین اتمام</span>
+                    <span class="metric-value status-good" id="estimatedCompletion">--</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🎯 وضعیت فازها</h3>
+                <div class="metric">
+                    <span class="metric-label">تکمیل شده</span>
+                    <span class="metric-value status-good" id="phasesDoneLine">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">در حال انجام</span>
+                    <span class="metric-value status-warning" id="phasesInProgressLine">--</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>✅ مایلستون‌ها</h3>
+                <div class="metric">
+                    <span class="metric-label">تکمیل شده</span>
+                    <span class="metric-value status-good" id="milestonesDoneLine">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">در حال انجام</span>
+                    <span class="metric-value status-warning" id="milestonesInProgressLine">--</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>📋 تسک‌ها</h3>
+                <div class="metric">
+                    <span class="metric-label">انجام شده</span>
+                    <span class="metric-value status-good" id="tasksDone">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">در حال انجام</span>
+                    <span class="metric-value status-warning" id="tasksInProgress">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">در صف</span>
+                    <span class="metric-value status-neutral" id="tasksTodo">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phases Progress -->
+        <div class="card full-width" style="grid-column: 1 / -1;">
+            <h3>🎯 پیشرفت فازها</h3>
+            <div id="phasesContainer"></div>
+        </div>
+
+        <!-- Current Tasks & Chart -->
+        <div class="grid">
+            <div class="card" style="grid-column: span 2;">
+                <h3>🔄 تسک‌های فعلی (در حال انجام)</h3>
+                <div class="task-grid" id="currentTasksContainer"></div>
+            </div>
+
+            <div class="card">
+                <h3>📊 توزیع تسک‌ها</h3>
+                <div class="pie-chart">
+                    <div class="pie-visual" id="pieVisual"></div>
+                    <div class="pie-legend" id="pieLegend"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Completed Tasks -->
+        <div class="grid">
+            <div class="card">
+                <h3>✅ تسک‌های تکمیل شده اخیر</h3>
+                <div id="recentCompletedContainer"></div>
+            </div>
+
+            <div class="card">
+                <h3>⏭️ تسک‌های بعدی (To Do)</h3>
+                <div id="upcomingTasksContainer"></div>
+            </div>
+
+            <div class="card">
+                <h3>📈 Velocity هفتگی</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>هفته</th>
+                            <th>تسک</th>
+                            <th>وضعیت</th>
+                        </tr>
+                    </thead>
+                    <tbody id="velocityTbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="card full-width">
+            <h3>📅 تاریخچه رویدادها</h3>
+            <div class="timeline" id="timelineContainer"></div>
+        </div>
+
+        <!-- Tech Stack & Risks -->
+        <div class="grid">
+            <div class="card">
+                <h3>🛠️ وضعیت Technology Stack</h3>
+                <div id="techStackContainer"></div>
+            </div>
+
+            <div class="card">
+                <h3>🚨 ریسک‌ها و موانع</h3>
+                <div id="risksContainer"></div>
+            </div>
+
+            <div class="card">
+                <h3>🎯 KPIs کلیدی</h3>
+                <div id="kpisContainer"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // =========================
+        // Config
+        // =========================
+        // مسیر فایل داده را اینجا تغییر بده (در همین پوشه: './dashboard-data.json')
+        const DATA_URL = "./dashboard-data.json";
+
+        // =========================
+        // Helpers
+        // =========================
+        function toFaDigits(input) {
+            if (input === null || input === undefined) return '';
+            const str = String(input);
+            const map = { '0':'۰','1':'۱','2':'۲','3':'۳','4':'۴','5':'۵','6':'۶','7':'۷','8':'۸','9':'۹' };
+            return str.replace(/[0-9]/g, (d) => map[d] || d);
+        }
+
+        function safeText(input, fallback='--') {
+            if (input === null || input === undefined) return fallback;
+            const s = String(input).trim();
+            return s.length ? s : fallback;
+        }
+
+        function clampPercent(n) {
+            const num = Number(n);
+            if (!Number.isFinite(num)) return 0;
+            return Math.max(0, Math.min(100, num));
+        }
+
+        function statusToBadgeClass(status) {
+            // status: done | in_progress | todo
+            if (status === 'done') return { badge: 'badge-done', label: 'تکمیل', progressFill: '' };
+            if (status === 'in_progress') return { badge: 'badge-progress', label: 'در حال انجام', progressFill: 'warning' };
+            return { badge: 'badge-todo', label: 'در صف', progressFill: 'low' };
+        }
+
+        function techStatusToBadgeClass(statusTextFa) {
+            // status text is Persian in JSON: "آماده" | "در راه‌اندازی" | "برنامه‌ریزی شده"
+            if (statusTextFa === 'آماده') return 'badge-done';
+            if (statusTextFa === 'در راه‌اندازی') return 'badge-progress';
+            return 'badge-todo';
+        }
+
+        function kpiStatusToClass(status) {
+            // status: good | warning | critical | neutral
+            if (status === 'good') return 'status-good';
+            if (status === 'warning') return 'status-warning';
+            if (status === 'critical') return 'status-critical';
+            return 'status-neutral';
+        }
+
+        function velocityStatusToBadge(statusFa) {
+            // JSON: "عالی" | "خوب" | "کم" (ممکنه گسترش یابد)
+            if (statusFa === 'عالی') return 'badge-done';
+            if (statusFa === 'خوب') return 'badge-done';
+            if (statusFa === 'کم') return 'badge-progress';
+            return 'badge-todo';
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#039;');
+        }
+
+        function showError(message) {
+            const box = document.getElementById('errorBox');
+            const msg = document.getElementById('errorMessage');
+            msg.textContent = message;
+            box.style.display = 'block';
+        }
+
+        // =========================
+        // Renderers
+        // =========================
+        function renderHeader(data) {
+            const header = data.header || {};
+            document.getElementById('headerLastUpdate').textContent = toFaDigits(safeText(header.last_update));
+            document.getElementById('headerLastTime').textContent = toFaDigits(safeText(header.last_time));
+            document.getElementById('headerEmoji').textContent = safeText(header.status_emoji, '⏺️');
+            document.getElementById('headerOverallStatus').textContent = safeText(header.overall_status);
+            document.getElementById('dataSourceNote').textContent = `منبع داده: ${DATA_URL}`;
+        }
+
+        function renderKeyMetrics(data) {
+            const metrics = data.metrics || {};
+            const overallProgress = clampPercent(metrics.overall_progress);
+
+            const fill = document.getElementById('overallProgressFill');
+            fill.style.width = `${overallProgress}%`;
+            fill.textContent = `${toFaDigits(overallProgress)}%`;
+
+            document.getElementById('estimatedCompletion').textContent = toFaDigits(safeText(metrics.estimated_completion));
+
+            const phases = metrics.phases || {};
+            const milestones = metrics.milestones || {};
+            const tasks = metrics.tasks || {};
+
+            const phasesDone = Number(phases.done ?? 0);
+            const phasesTotal = Number(phases.total ?? 0);
+            const phasesPercent = phasesTotal > 0 ? Math.round((phasesDone / phasesTotal) * 1000) / 10 : 0;
+            document.getElementById('phasesDoneLine').textContent = `${toFaDigits(phasesDone)}/${toFaDigits(phasesTotal)} (${toFaDigits(phasesPercent)}%)`;
+            document.getElementById('phasesInProgressLine').textContent = `${toFaDigits(Number(phases.in_progress ?? 0))} فاز`;
+
+            const msDone = Number(milestones.done ?? 0);
+            const msTotal = Number(milestones.total ?? 0);
+            const msPercent = msTotal > 0 ? Math.round((msDone / msTotal) * 1000) / 10 : 0;
+            document.getElementById('milestonesDoneLine').textContent = `${toFaDigits(msDone)}/${toFaDigits(msTotal)} (${toFaDigits(msPercent)}%)`;
+            document.getElementById('milestonesInProgressLine').textContent = `${toFaDigits(Number(milestones.in_progress ?? 0))} مایلستون`;
+
+            document.getElementById('tasksDone').textContent = toFaDigits(Number(tasks.done ?? 0));
+            document.getElementById('tasksInProgress').textContent = toFaDigits(Number(tasks.in_progress ?? 0));
+            document.getElementById('tasksTodo').textContent = toFaDigits(Number(tasks.todo ?? 0));
+        }
+
+        function renderPhases(data) {
+            const phases = Array.isArray(data.phases) ? data.phases : [];
+            const container = document.getElementById('phasesContainer');
+            container.innerHTML = '';
+
+            for (const p of phases) {
+                const name = safeText(p.name);
+                const progress = clampPercent(p.progress);
+                const status = safeText(p.status, 'todo');
+                const durationDays = safeText(p.duration_days, '--');
+
+                const meta = statusToBadgeClass(status);
+                const fillClass = meta.progressFill ? `progress-fill ${meta.progressFill}` : 'progress-fill';
+
+                const rowHtml = `
+                    <div class="phase-row">
+                        <div class="phase-name">${escapeHtml(name)}</div>
+                        <div class="progress-bar" style="margin: 0;">
+                            <div class="${fillClass}" style="width: ${progress}%">${toFaDigits(progress)}%</div>
+                        </div>
+                        <span class="badge ${meta.badge}">${escapeHtml(meta.label)}</span>
+                        <span style="font-size: 11px; color: #718096;">${toFaDigits(safeText(durationDays))} روز</span>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', rowHtml);
+            }
+        }
+
+        function renderCurrentTasks(data) {
+            const tasks = Array.isArray(data.current_tasks) ? data.current_tasks : [];
+            const container = document.getElementById('currentTasksContainer');
+            container.innerHTML = '';
+
+            for (const t of tasks) {
+                const title = safeText(t.title);
+                const progress = clampPercent(t.progress);
+                const estimated = safeText(t.estimated_hours, '--');
+                const spent = safeText(t.spent_hours, '--');
+
+                const cardHtml = `
+                    <div class="task-card progress">
+                        <div class="task-title">${escapeHtml(title)}</div>
+                        <div class="task-meta">پیشرفت: ${toFaDigits(progress)}% | تخمین: ${toFaDigits(estimated)}h | صرف شده: ${toFaDigits(spent)}h</div>
+                        <div class="progress-bar" style="margin-top: 8px;">
+                            <div class="progress-fill warning" style="width: ${progress}%; font-size: 10px;">${toFaDigits(progress)}%</div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', cardHtml);
+            }
+        }
+
+        function renderPie(data) {
+            const metrics = data.metrics || {};
+            const tasks = metrics.tasks || {};
+
+            const done = Number(tasks.done ?? 0);
+            const inProg = Number(tasks.in_progress ?? 0);
+            const todo = Number(tasks.todo ?? 0);
+            const total = done + inProg + todo;
+
+            const donePct = total > 0 ? (done / total) * 100 : 0;
+            const inProgPct = total > 0 ? (inProg / total) * 100 : 0;
+            const todoPct = total > 0 ? (todo / total) * 100 : 0;
+
+            const doneEnd = donePct;
+            const inProgEnd = donePct + inProgPct;
+
+            const pie = document.getElementById('pieVisual');
+            pie.style.background = `conic-gradient(#48bb78 0% ${doneEnd}%, #ed8936 ${doneEnd}% ${inProgEnd}%, #cbd5e0 ${inProgEnd}% 100%)`;
+
+            const legend = document.getElementById('pieLegend');
+            legend.innerHTML = `
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #48bb78;"></div>
+                    <span>انجام شده: ${toFaDigits(done)} (${toFaDigits(Math.round(donePct))}%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ed8936;"></div>
+                    <span>در حال انجام: ${toFaDigits(inProg)} (${toFaDigits(Math.round(inProgPct))}%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #cbd5e0;"></div>
+                    <span>در صف: ${toFaDigits(todo)} (${toFaDigits(Math.round(todoPct))}%)</span>
+                </div>
+            `;
+        }
+
+        function renderRecentCompleted(data) {
+            const items = Array.isArray(data.recent_completed_tasks) ? data.recent_completed_tasks : [];
+            const container = document.getElementById('recentCompletedContainer');
+            container.innerHTML = '';
+
+            for (let i = 0; i < items.length; i++) {
+                const it = items[i] || {};
+                const title = safeText(it.title);
+                const completedDate = safeText(it.completed_date);
+                const duration = safeText(it.duration_hours, '--');
+
+                const mb = (i < items.length - 1) ? 'margin-bottom: 8px;' : '';
+                const html = `
+                    <div class="task-card done" style="${mb}">
+                        <div class="task-title">${escapeHtml(title)}</div>
+                        <div class="task-meta">تکمیل: ${toFaDigits(completedDate)} | مدت: ${toFaDigits(duration)}h</div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            }
+        }
+
+        function renderUpcoming(data) {
+            const items = Array.isArray(data.upcoming_tasks) ? data.upcoming_tasks : [];
+            const container = document.getElementById('upcomingTasksContainer');
+            container.innerHTML = '';
+
+            for (let i = 0; i < items.length; i++) {
+                const it = items[i] || {};
+                const title = safeText(it.title);
+                const priority = safeText(it.priority);
+                const estimated = safeText(it.estimated_hours, '--');
+
+                const mb = (i < items.length - 1) ? 'margin-bottom: 8px;' : '';
+                const html = `
+                    <div class="task-card todo" style="${mb}">
+                        <div class="task-title">${escapeHtml(title)}</div>
+                        <div class="task-meta">اولویت: ${escapeHtml(priority)} | تخمین: ${toFaDigits(estimated)}h</div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            }
+        }
+
+        function renderVelocity(data) {
+            const rows = Array.isArray(data.velocity) ? data.velocity : [];
+            const tbody = document.getElementById('velocityTbody');
+            tbody.innerHTML = '';
+
+            for (const r of rows) {
+                const week = safeText(r.week);
+                const tasksDone = safeText(r.tasks_done, 0);
+                const status = safeText(r.status);
+                const badgeCls = velocityStatusToBadge(status);
+
+                const html = `
+                    <tr>
+                        <td>${toFaDigits(week)}</td>
+                        <td class="status-good">${toFaDigits(tasksDone)}</td>
+                        <td><span class="badge ${badgeCls}">${escapeHtml(status)}</span></td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', html);
+            }
+        }
+
+        function renderTimeline(data) {
+            const items = Array.isArray(data.timeline) ? data.timeline : [];
+            const container = document.getElementById('timelineContainer');
+            container.innerHTML = '';
+
+            for (const it of items) {
+                const date = safeText(it.date);
+                const title = safeText(it.title);
+                const desc = safeText(it.desc);
+
+                const html = `
+                    <div class="timeline-item">
+                        <div class="timeline-date">${toFaDigits(date)}</div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">${escapeHtml(title)}</div>
+                            <div class="timeline-desc">${escapeHtml(desc)}</div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            }
+        }
+
+        function renderTechStack(data) {
+            const items = Array.isArray(data.tech_stack) ? data.tech_stack : [];
+            const container = document.getElementById('techStackContainer');
+            container.innerHTML = '';
+
+            for (const it of items) {
+                const name = safeText(it.name);
+                const status = safeText(it.status);
+                const badgeCls = techStatusToBadgeClass(status);
+
+                const html = `
+                    <div class="metric">
+                        <span class="metric-label">${escapeHtml(name)}</span>
+                        <span class="badge ${badgeCls}">${escapeHtml(status)}</span>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            }
+        }
+
+        function renderRisks(data) {
+            const items = Array.isArray(data.risks) ? data.risks : [];
+            const container = document.getElementById('risksContainer');
+            container.innerHTML = '';
+
+            for (const it of items) {
+                const name = safeText(it.name);
+                const level = safeText(it.level);
+                const emoji = safeText(it.emoji, '');
+
+                let cls = 'status-neutral';
+                if (level === 'پایین') cls = 'status-good';
+                else if (level === 'متوسط') cls = 'status-warning';
+                else if (level === 'بالا') cls = 'status-critical';
+
+                const html = `
+                    <div class="metric">
+                        <span class="metric-label">${escapeHtml(name)}</span>
+                        <span class="${cls}">${escapeHtml(emoji)} ${escapeHtml(level)}</span>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            }
+        }
+
+        function renderKpis(data) {
+            const items = Array.isArray(data.kpis) ? data.kpis : [];
+            const container = document.getElementById('kpisContainer');
+            container.innerHTML = '';
+
+            for (const it of items) {
+                const name = safeText(it.name);
+                const value = safeText(it.value);
+                const status = safeText(it.status, 'neutral');
+                const cls = kpiStatusToClass(status);
+
+                const html = `
+                    <div class="metric">
+                        <span class="metric-label">${escapeHtml(name)}</span>
+                        <span class="metric-value ${cls}">${escapeHtml(value)}</span>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            }
+        }
+
+        function validateDataShape(data) {
+            // حداقل اعتبارسنجی برای جلوگیری از رندر غلط
+            if (!data || typeof data !== 'object') return 'ساختار JSON معتبر نیست.';
+            if (!data.header || !data.metrics) return 'کلیدهای اصلی header یا metrics وجود ندارد.';
+            return null;
+        }
+
+        // =========================
+        // Boot
+        // =========================
+        async function loadDashboard() {
+            try {
+                const res = await fetch(DATA_URL, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status} - ${res.statusText}`);
+                const data = await res.json();
+
+                const shapeError = validateDataShape(data);
+                if (shapeError) throw new Error(shapeError);
+
+                renderHeader(data);
+                renderKeyMetrics(data);
+                renderPhases(data);
+                renderCurrentTasks(data);
+                renderPie(data);
+                renderRecentCompleted(data);
+                renderUpcoming(data);
+                renderVelocity(data);
+                renderTimeline(data);
+                renderTechStack(data);
+                renderRisks(data);
+                renderKpis(data);
+
+            } catch (err) {
+                showError(`مسیر فایل داده یا JSON مشکل دارد. پیام: ${err && err.message ? err.message : String(err)}`);
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

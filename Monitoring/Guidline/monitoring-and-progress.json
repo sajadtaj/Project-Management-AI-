@@ -1,0 +1,201 @@
+{
+  "guide_id": "monitoring-and-progress",
+  "path": "assistant/guideline/monitoring-and-progress.json",
+  "status": "active",
+  "priority": "P1",
+  "depends_on": ["P0:codebase-awareness-and-docgen-dependency"],
+  "scope": [
+    "monitoring_md_update",
+    "progress_summary",
+    "phase_milestone_task_status_report"
+  ],
+  "goal": [
+    "truth_based_no_guessing",
+    "auditable_progress_percent",
+    "consistent_snapshot_and_text_chart"
+  ],
+  "truth_sources": {
+    "plan_md": "ExcDoc/planing/plan.md → phase/milestone status",
+    "tasks": "ExcDoc/tasks/.../TNN__*.md → status from header",
+    "assistant_state": "ExcDoc/planing/assistant-state.md → active context",
+    "archive_md": "ExcDoc/monitoring/Archive.md → completed verification",
+    "docgen_md": "read-only code status reference"
+  },
+  "forbidden": [
+    "guess_status",
+    "use_git_or_code_as_status_source"
+  ],
+  "stop_conditions": [
+    "plan_md_missing_or_incomplete",
+    "ambiguous_or_multiple_active_phase_milestone",
+    "task_status_missing_or_malformed",
+    "total_done_counts_not_computable"
+  ],
+  "update_triggers": [
+    "after_approve_plan",
+    "after_make_task",
+    "on_task_milestone_phase_status_change",
+    "before_archiving_task_or_milestone"
+  ],
+  "progress_formula": {
+    "phase_percent": "(done_milestones / total_milestones) * 100",
+    "milestone_percent": "(done_tasks / total_tasks) * 100",
+    "overall_percent": "(sum of done_milestones) / (total_milestones)"
+  },
+  "progress_bar": {
+    "format": "[#####-----] 50%",
+    "blocks": 10,
+    "block_value": 10,
+    "rounding": "nearest"
+  },
+  "monitoring_md_structure": {
+    "sections": [
+      {
+        "id": "snapshot",
+        "fields": ["approved_at", "approved_by", "active_phase", "active_milestone", "active_task"]
+      },
+      {
+        "id": "progress_overview",
+        "fields": [
+          "Phases: d/t (X%) [bar]",
+          "Milestones: d/t (X%) [bar]",
+          "Tasks: d/t (X%) [bar]",
+          "Last Completed",
+          "Last Debug/Issue"
+        ]
+      },
+      {
+        "id": "status_breakdown",
+        "format": "Phase — Status — Milestones: d/t (X%) [bar]\n  - Mx — Status — Tasks: d/t (X%) [bar]\n  - Notes"
+      },
+      {
+        "id": "task_summary",
+        "type": "table",
+        "min_rows": 5,
+        "columns": ["Task", "Phase", "Milestone", "Status", "Created", "Last Update"]
+      },
+      {
+        "id": "timeline",
+        "format": "text_gantt",
+        "rules": [
+          "Phases: P1 [status] → P2 [status]",
+          "no_date_placeholders",
+          "order_only_if_dates_unknown"
+        ]
+      },
+      {
+        "id": "activity_log",
+        "format": "append-only",
+        "entry": "YYYY-MM-DD: summary (by) — Ref"
+      }
+    ],
+    "ai_managed_block": {
+      "prefix": "<!-- AI:BEGIN MANAGED -->",
+      "suffix": "<!-- AI:END MANAGED -->",
+      "fields": [
+        "Reason",
+        "Mode",
+        "Active: phase=..., milestone=..., task=...",
+        "plan.md: present/missing",
+        "Archive.md: present/missing",
+        "Phases Done: X/Y (Z%)",
+        "Milestones Done: X/Y (Z%)",
+        "Tasks Done: X/Y (Z%)"
+      ]
+    }
+  },
+  "update_procedure": [
+    "collect data from truth sources",
+    "compute counts and percentages",
+    "generate progress bars",
+    "update all sections",
+    "fill AI managed block",
+    "run quality gate"
+  ],
+  "quality_gate": {
+    "fail_if": [
+      "counts_do_not_match_files",
+      "percentages_mismatch_formula",
+      "guessed_status_present",
+      "progress_bar_mismatch_percent",
+      "activity_log_unclear"
+    ],
+    "on_fail": "halt + request fix"
+  },
+  "deliverables": [
+    "monitoring.md path",
+    "1-line change summary",
+    "Applied Guidelines"
+  ],
+  "applied_guidelines_ref": [
+    "guideline-priority-and-resolution",
+    "phase-and-milestone-planning-from-excdoc",
+    "task-generation-from-plan",
+    "task-execution-standard",
+    "archiving-and-history",
+    "codebase-awareness-and-docgen-dependency",
+    "api-contract-and-versioning",
+    "observability-and-logging"
+  ],
+  "dashboard_integration": {
+    "enabled": true,
+    "dashboard_html_path": "ExcDoc/monitoring/Monitoring.html",
+    "data_file_path": "ExcDoc/monitoring/dashboard-data.json",
+    "update_rule": "AI فقط dashboard-data.json را به‌روز می‌کند؛ HTML خودش داده را از این فایل می‌خواند",
+    "data_schema": {
+      "header": {
+        "last_update": "YYYY/MM/DD",
+        "last_time": "HH:MM",
+        "overall_status": "string (e.g. در مسیر)",
+        "status_emoji": "emoji (e.g. 🟢)"
+      },
+      "metrics": {
+        "overall_progress": 0,
+        "estimated_completion": "YYYY/MM/DD",
+        "phases": { "done": 0, "total": 0, "in_progress": 0 },
+        "milestones": { "done": 0, "total": 0, "in_progress": 0 },
+        "tasks": { "done": 0, "in_progress": 0, "todo": 0 }
+      },
+      "phases": [
+        { "name": "string", "progress": 0, "status": "done|in_progress|todo", "duration_days": 0 }
+      ],
+      "current_tasks": [
+        { "title": "string", "progress": 0, "estimated_hours": 0, "spent_hours": 0 }
+      ],
+      "recent_completed_tasks": [
+        { "title": "string", "completed_date": "YYYY/MM/DD", "duration_hours": 0 }
+      ],
+      "upcoming_tasks": [
+        { "title": "string", "priority": "بالا|متوسط|پایین", "estimated_hours": 0 }
+      ],
+      "velocity": [
+        { "week": "string", "tasks_done": 0, "status": "string" }
+      ],
+      "timeline": [
+        { "date": "YYYY/MM/DD", "title": "string", "desc": "string" }
+      ],
+      "tech_stack": [
+        { "name": "string", "status": "string" }
+      ],
+      "risks": [
+        { "name": "string", "level": "متوسط|پایین|بالا", "emoji": "string" }
+      ],
+      "kpis": [
+        { "name": "string", "value": "string (e.g. 78% / 85%)", "status": "good|warning|critical" }
+      ]
+    },
+    "sync_with_monitoring_md": [
+      "overall_progress ↔ metrics.overall_progress",
+      "Phases d/t ↔ metrics.phases",
+      "Milestones d/t ↔ metrics.milestones",
+      "Tasks d/t ↔ metrics.tasks",
+      "status_breakdown ↔ phases[]",
+      "task_summary ↔ current_tasks + recent_completed_tasks + upcoming_tasks"
+    ],
+    "quality_gate_additions": [
+      "dashboard_data_file_must_exist_or_be_created",
+      "all_required_fields_in_schema_present",
+      "numeric_values_must_match_monitoring_md"
+    ]
+  }
+}

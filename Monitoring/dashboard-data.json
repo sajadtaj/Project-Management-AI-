@@ -1,0 +1,99 @@
+{
+  "header": {
+    "last_update": "2025/12/25",
+    "last_time": "18:49",
+    "overall_status": "در حال انجام",
+    "status_emoji": "🟡"
+  },
+  "metrics": {
+    "overall_progress": 21,
+    "estimated_completion": "نامشخص",
+    "phases": {
+      "done": 1,
+      "total": 6,
+      "in_progress": 1
+    },
+    "milestones": {
+      "done": 3,
+      "total": 14,
+      "in_progress": 0
+    },
+    "tasks": {
+      "done": 9,
+      "in_progress": 0,
+      "todo": 0
+    }
+  },
+  "phases": [
+    {
+      "name": "Phase 1: Bootstrap فنی Django",
+      "progress": 100,
+      "status": "done",
+      "duration_days": 0
+    },
+    {
+      "name": "Phase 2: هویت و دسترسی کاربر",
+      "progress": 50,
+      "status": "in_progress",
+      "duration_days": 0
+    },
+    {
+      "name": "Phase 3: مدیریت اصلی Todo (CRUD و مالکیت)",
+      "progress": 0,
+      "status": "todo",
+      "duration_days": 0
+    },
+    {
+      "name": "Phase 4: فیلتر و مرتب‌سازی برای UX بهتر",
+      "progress": 0,
+      "status": "todo",
+      "duration_days": 0
+    },
+    {
+      "name": "Phase 5: کیفیت، تست و پایش",
+      "progress": 0,
+      "status": "todo",
+      "duration_days": 0
+    },
+    {
+      "name": "Phase 6: آماده‌سازی برای توسعه آینده",
+      "progress": 0,
+      "status": "todo",
+      "duration_days": 0
+    }
+  ],
+  "current_tasks": [],
+  "recent_completed_tasks": [
+    { "title": "T04 — auth-templates-and-ui", "completed_date": "2025/12/23", "duration_hours": 0 },
+    { "title": "T03 — login-logout-and-session-security", "completed_date": "2025/12/23", "duration_hours": 0 },
+    { "title": "T02 — signup-flow-and-validation", "completed_date": "2025/12/23", "duration_hours": 0 }
+  ],
+  "upcoming_tasks": [],
+  "velocity": [],
+  "timeline": [
+    {
+      "date": "2025/12/23",
+      "title": "✅ فاز 1 کامل شد",
+      "desc": "Phase 1 با مایلستون‌های M1 و M2 به پایان رسید."
+    },
+    {
+      "date": "2025/12/23",
+      "title": "🎯 تکمیل Milestone P2/M1",
+      "desc": "ثبت‌نام و ورود/خروج کاربر کامل شد."
+    },
+    {
+      "date": "2025/12/23",
+      "title": "🚀 شروع Phase 2",
+      "desc": "فاز هویت و دسترسی کاربر آغاز شد."
+    }
+  ],
+  "tech_stack": [
+    { "name": "Python 3.x", "status": "استفاده‌شده" },
+    { "name": "Django", "status": "استفاده‌شده" },
+    { "name": "SQLite (dev)", "status": "استفاده‌شده" }
+  ],
+  "risks": [
+    { "name": "اجرای runserver در sandbox محدود", "level": "متوسط", "emoji": "⚠️" }
+  ],
+  "kpis": []
+}
